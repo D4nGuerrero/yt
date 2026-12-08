@@ -35,7 +35,7 @@ async function run(page) {
 }
 async function fillRequired(page) {
   const names = await page.$$eval('#fields input[type=text], #fields input:not([type])', (els) => els.map((e) => [e.id, e.closest('.field').querySelector('.req') != null]));
-  for (const [id, req] of names) if (req) { await page.$eval('#' + id, (e) => { e.value = ''; }); await page.type('#' + id, id === 'f-url' ? 'https://example.com/x' : id === 'f-subreddit' ? 'programming' : 'sample'); }
+  for (const [id, req] of names) if (req) { await page.$eval('#' + id, (e) => { e.value = ''; }); await page.type('#' + id, ['f-video', 'f-post'].includes(id) ? 'https://example.com/x' : id === 'f-subreddit' ? 'programming' : 'sample'); }
 }
 
 try {
@@ -50,9 +50,9 @@ try {
   assert.equal(await page.$eval('#setupNote', (e) => e.hidden), false); ok('"add your key" note shows when no key');
   await shot(page, '01-home-light-desktop');
 
-  const expected = { 'reddit/search': ['query'], 'reddit/subreddit-posts': ['subreddit', 'sort'], 'reddit/post': ['url'], 'reddit/comments': ['url'], 'reddit/user': ['username'],
-    'tiktok/search': ['query'], 'tiktok/profile': ['username'], 'tiktok/videos': ['username'], 'tiktok/video': ['url'], 'tiktok/comments': ['url'], 'tiktok/transcript': ['url'],
-    'youtube/search': ['query'], 'youtube/video': ['url'], 'youtube/transcript': ['url', 'language'], 'youtube/comments': ['url'], 'youtube/channel': ['handle'], 'youtube/channel-videos': ['handle'] };
+  const expected = { 'reddit/search': ['query', 'limit'], 'reddit/subreddit-posts': ['subreddit', 'sort', 'limit'], 'reddit/post': ['post'], 'reddit/comments': ['post', 'limit'], 'reddit/user': ['handle'],
+    'tiktok/search': ['query', 'limit'], 'tiktok/profile': ['handle'], 'tiktok/videos': ['handle', 'limit'], 'tiktok/video': ['video'], 'tiktok/comments': ['video', 'limit'], 'tiktok/transcript': ['video'],
+    'youtube/search': ['query', 'limit'], 'youtube/video': ['video'], 'youtube/transcript': ['video', 'language'], 'youtube/comments': ['video', 'limit'], 'youtube/channel': ['channel'], 'youtube/channel-videos': ['channel', 'limit'] };
   for (const platform of ['reddit', 'tiktok', 'youtube']) {
     await page.click(`[data-platform="${platform}"]`);
     await page.waitForSelector(`[data-platform="${platform}"][aria-selected="true"]`);
@@ -74,7 +74,7 @@ try {
   await setVal(page, '#f-query', "it's a test");
   assert.match(await text(page, '#curlBox'), /it'\\''s a test/); ok("curl shell-quotes values (it's)");
   assert.equal(JSON.parse(await page.$eval('#inputJson', (x) => x.value)).query, "it's a test"); ok('Input JSON mirrors the form');
-  await page.click('.chip--ex'); assert.equal(await page.$eval('#f-query', (e) => e.value), 'claude code'); ok('example chip fills the form');
+  await page.click('.chip--ex'); assert.equal(await page.$eval('#f-query', (e) => e.value), 'deno vs bun'); ok('example chip fills the form');
   assert.equal(new URL(page.url()).hash, '#reddit/search'); ok('hash deep link updates');
   await page.close();
 
@@ -85,7 +85,7 @@ try {
   console.log('2. direct call (no proxy) → CORS');
   page = await newPage(); await page.goto(BASE, { waitUntil: 'networkidle0' });
   await setLS(page, { 'socialapi.key': 'monid_live_whatever', 'socialapi.proxy': 'direct' }); await page.reload({ waitUntil: 'networkidle0' });
-  await pick(page, 'reddit/user'); await setVal(page, '#f-username', 'spez'); await run(page);
+  await pick(page, 'reddit/user'); await setVal(page, '#f-handle', 'spez'); await run(page);
   assert.equal(await page.$eval('#error', (e) => e.hidden), false);
   assert.match(await text(page, '#error'), /blocked the request \(CORS\)/); assert.match(await text(page, '#error'), /Proxy URL/);
   ok('direct browser call to api.monid.ai fails and the UI explains the proxy'); await shot(page, '03-cors-error-light-desktop');
@@ -135,7 +135,7 @@ try {
   console.log('4. error handling');
   await pick(page, 'youtube/search'); await setVal(page, '#f-query', ''); await run(page);
   assert.match(await text(page, '#error'), /Missing required field/); ok('required-field validation');
-  await page.click('[data-platform="reddit"]'); await pick(page, 'reddit/user'); await setVal(page, '#f-username', 'ghost'); await run(page);
+  await page.click('[data-platform="reddit"]'); await pick(page, 'reddit/user'); await setVal(page, '#f-handle', 'ghost'); await run(page);
   assert.match(await text(page, '#error'), /Nothing found \(404\)/); assert.match(await text(page, '#error'), /Account does not exist/); ok('provider 404 shown clearly');
   const c1 = await text(page, '#usageDayText');
   await pick(page, 'reddit/search'); await setVal(page, '#f-query', ''); await setVal(page, '#f-query', 'nothing'); await run(page);
@@ -146,10 +146,10 @@ try {
   assert.match(await text(page, '#error'), /unknown field/); ok('400 validation message passed through');
   await shot(page, '05-error-400-light-desktop');
   await setLS(page, { 'socialapi.key': 'monid_live_wrong' }); await page.reload({ waitUntil: 'networkidle0' });
-  await pick(page, 'reddit/user'); await setVal(page, '#f-username', 'x'); await run(page);
+  await pick(page, 'reddit/user'); await setVal(page, '#f-handle', 'x'); await run(page);
   assert.match(await text(page, '#error'), /API key not accepted \(401\)/); ok('401 bad key message');
   await setLS(page, { 'socialapi.key': null }); await page.reload({ waitUntil: 'networkidle0' });
-  await pick(page, 'reddit/user'); await setVal(page, '#f-username', 'x'); await run(page);
+  await pick(page, 'reddit/user'); await setVal(page, '#f-handle', 'x'); await run(page);
   assert.match(await text(page, '#error'), /No API key yet/); ok('no key message');
   await page.close();
 
