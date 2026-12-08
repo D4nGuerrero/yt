@@ -1,0 +1,6 @@
+# Wrangler config. Deploy with:  cd proxy && npx wrangler deploy
+name = "monid-proxy"  # deployed Worker
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+

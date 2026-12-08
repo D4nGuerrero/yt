@@ -1,0 +1,1 @@
+{ "name": "yt-app-tests", "private": true, "type": "module", "scripts": { "test": "node browser-test.mjs" }, "devDependencies": { "puppeteer-core": "^24.0.0" } }
