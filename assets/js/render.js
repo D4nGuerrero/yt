@@ -94,25 +94,40 @@ function linkOut(u, text = 'Open') {
 const meta = (...parts) => h('div', { class: 'meta' }, parts.filter(Boolean).flatMap((p, i) => (i ? [h('span', { class: 'meta__dot', text: '\u00b7' }), p] : [p])));
 const empty = (msg) => h('p', { class: 'muted', text: msg });
 
+// Monid returns `author` as { handle, displayName } and `channel` as { id, name } (sometimes plain strings).
+function who(x) {
+  if (x == null || x === '') return null;
+  if (typeof x === 'string') return x;
+  if (typeof x === 'object') return x.displayName || x.name || x.handle || x.title || null;
+  return String(x);
+}
+function handleOf(x) {
+  if (!x) return null;
+  if (typeof x === 'string') return x;
+  if (typeof x === 'object') return x.handle || x.displayName || x.name || null;
+  return String(x);
+}
+
 // -------------------------------------------------------------- renderers
 function postCard(p) {
   const title = p.title || p.text || '(untitled)';
   return h('article', { class: 'item item--post' },
     thumb(p.thumbnailUrl, '', null),
     h('div', { class: 'item__body' },
-      meta(p.subreddit ? 'r/' + String(p.subreddit).replace(/^r\//, '') : null, p.author ? 'u/' + String(p.author).replace(/^u\//, '') : null, ago(p.postedAt)),
+      meta(p.subreddit ? 'r/' + String(p.subreddit).replace(/^r\//, '') : null, handleOf(p.author) ? 'u/' + String(handleOf(p.author)).replace(/^u\//, '') : null, ago(p.postedAt)),
       h('h3', { class: 'item__title', text: title }),
       p.title && p.text ? h('p', { class: 'item__text', text: String(p.text).slice(0, 280) + (String(p.text).length > 280 ? '\u2026' : '') }) : null,
       h('div', { class: 'stats' }, stat('up', compact(p.likes), 'Score'), stat('comment', compact(p.comments), 'Comments'), linkOut(p.url, 'Open on Reddit'))));
 }
 
 function videoCard(v) {
-  const t = v.text || v.title || v.description || '(no caption)';
+  // YouTube videos have a `title` (text = description); TikTok videos only have `text` (the caption).
+  const t = v.title || v.text || v.description || '(no caption)';
   return h('article', { class: 'item item--video' },
     thumb(v.thumbnailUrl, '', duration(v.durationSeconds)),
     h('div', { class: 'item__body' },
       h('h3', { class: 'item__title', text: String(t).split('\n')[0].slice(0, 140) }),
-      meta(v.channel || v.author ? (v.channel || v.author) : null, ago(v.postedAt)),
+      meta(who(v.channel) || who(v.author), ago(v.postedAt)),
       h('div', { class: 'stats' },
         stat('eye', compact(v.views), 'Views'), stat('heart', compact(v.likes), 'Likes'),
         stat('comment', compact(v.comments), 'Comments'), stat('share', compact(v.shares), 'Shares'),
@@ -126,7 +141,7 @@ function single(o, kind) {
   return h('article', { class: 'hero-item' },
     thumb(o.thumbnailUrl, '', duration(o.durationSeconds)),
     h('div', { class: 'item__body' },
-      meta(isPost ? 'r/' + String(o.subreddit || '').replace(/^r\//, '') : (o.channel || o.author), isPost && o.author ? 'u/' + o.author : null, ago(o.postedAt)),
+      meta(isPost ? 'r/' + String(o.subreddit || '').replace(/^r\//, '') : (who(o.channel) || who(o.author)), isPost && handleOf(o.author) ? 'u/' + handleOf(o.author) : null, ago(o.postedAt)),
       h('h3', { class: 'item__title item__title--lg', text: title || '(untitled)' }),
       Array.isArray(o.hashtags) && o.hashtags.length ? h('div', { class: 'chips chips--static' }, o.hashtags.slice(0, 12).map((t) => h('span', { class: 'chip chip--tag', text: '#' + String(t).replace(/^#/, '') }))) : null,
       body ? h('p', { class: 'item__text item__text--full', text: body }) : null,
@@ -160,7 +175,7 @@ function commentList(list) {
   return h('div', { class: 'comments' }, list.map((c) => {
     const depth = Math.min(Number(c.depth) || 0, 6);
     return h('article', { class: 'comment', style: `--depth:${depth}` },
-      h('div', { class: 'comment__head' }, h('strong', { text: c.author || 'anonymous' }), h('span', { class: 'muted', text: ago(c.postedAt) || '' })),
+      h('div', { class: 'comment__head' }, h('strong', { text: who(c.author) || 'anonymous' }), h('span', { class: 'muted', text: ago(c.postedAt) || '' })),
       h('p', { class: 'comment__text', text: c.text || '' }),
       h('div', { class: 'stats' }, stat('up', compact(c.likes), 'Likes'), stat('reply', c.replies != null ? compact(c.replies) : null, 'Replies')));
   }));

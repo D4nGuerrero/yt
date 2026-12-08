@@ -58,14 +58,33 @@ npx wrangler deploy
 
 Offline test: `node proxy/test-worker.mjs`.
 
-## About the input field names
+## Input field names
 
-Monid publishes each endpoint's description and output shape publicly, but its **input schema only to signed-in callers** (`POST /v1/inspect`). The form fields here (`query`, `url`, `username`, `handle`, `subreddit`, `sort`, `language`) are best guesses, shown as "Field names inferred · not verified". Two escape hatches:
+The form fields match Monid's real input schemas, read from `POST /v1/inspect` on 2026-12-08 and checked with real free calls. Earlier versions guessed `url` and `username`, which Monid rejects (`Unrecognized key: "url"`). The real names:
 
-- **Sync live schema** (inside *Input JSON*, or Settings → *Sync all live schemas*) calls `/v1/inspect` with your key and rebuilds the form from the real schema. It is remembered in localStorage.
-- **Input JSON** shows the exact `input` that will be sent. Edit it by hand to send any fields you like.
+| Endpoint | Required | Optional |
+| --- | --- | --- |
+| `/free/reddit/search` | `query` | `limit` (1-10, default 10) |
+| `/free/reddit/subreddit-posts` | `subreddit` | `sort` (`hot`/`new`/`top`), `limit` (1-25, default 10) |
+| `/free/reddit/post` | `post` | none |
+| `/free/reddit/comments` | `post` | `limit` (1-50, default 20) |
+| `/free/reddit/user` | `handle` | none |
+| `/free/tiktok/search` | `query` | `limit` (1-20, default 10) |
+| `/free/tiktok/profile` | `handle` | none |
+| `/free/tiktok/videos` | `handle` | `limit` (1-10, default 10) |
+| `/free/tiktok/video` | `video` | none |
+| `/free/tiktok/comments` | `video` | `limit` (1-50, default 20) |
+| `/free/tiktok/transcript` | `video` | none |
+| `/free/youtube/search` | `query` | `limit` (1-10, default 10) |
+| `/free/youtube/video` | `video` | none |
+| `/free/youtube/transcript` | `video` | `language` (two-letter code) |
+| `/free/youtube/comments` | `video` | `limit` (1-20, default 20) |
+| `/free/youtube/channel` | `channel` | none |
+| `/free/youtube/channel-videos` | `channel` | `limit` (1-10, default 10) |
 
-Validation errors from Monid (HTTP 400) are shown verbatim, so a wrong name is easy to spot and fix.
+The REST API takes these flat inside `input`, e.g. `{ "provider": "sft", "endpoint": "/free/youtube/video", "input": { "video": "https://youtu.be/jNQXAC9IVRw" } }`.
+
+If Monid changes a schema, **Sync live schema** (inside *Input JSON*, or Settings → *Sync all live schemas*) calls `/v1/inspect` with your key and rebuilds the form. It is remembered in localStorage. The **Input JSON** box shows the exact `input` that will be sent and can be edited by hand.
 
 ## Run it locally
 

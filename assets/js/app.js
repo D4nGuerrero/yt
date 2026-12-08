@@ -104,7 +104,7 @@ function renderForm() {
     class: 'chip chip--ex', type: 'button', onclick: () => { state.values[ep.id] = { ...ex }; state.customJson = null; renderForm(); refreshCurl(); },
   }, Object.values(ex)[0])));
   $('#syncSchema').textContent = isLive(ep) ? 'Re-sync live schema' : 'Sync live schema';
-  $('#schemaState').textContent = isLive(ep) ? 'Using live schema from Monid' : 'Field names inferred \u00b7 not verified';
+  $('#schemaState').textContent = isLive(ep) ? 'Using live schema from Monid' : 'Field names verified against Monid';
   syncJsonBox();
 }
 function syncJsonBox() {
