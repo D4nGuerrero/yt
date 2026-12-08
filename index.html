@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Social API Playground – try Monid's free Reddit, TikTok &amp; YouTube API</title>
+  <meta name="description" content="A tiny playground for Monid's Free Social API. Run every Reddit, TikTok and YouTube endpoint from your browser, see rendered results, raw JSON and a copyable curl command. Your key never leaves your browser.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script>try{var t=localStorage.getItem('socialapi.theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+  <a class="skip" href="#playground">Skip to the playground</a>
+
+  <header class="site-head">
+    <div class="container site-head__inner">
+      <a class="logo" href="./">
+        <span class="logo__mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><rect x="2.5" y="2.5" width="27" height="27" rx="8"/><path d="M9 11h14M9 16h10M9 21h12"/></svg>
+        </span>
+        <span class="logo__text">Social API <strong>Playground</strong></span>
+      </a>
+      <nav class="site-nav" aria-label="Links">
+        <a href="https://monid.ai/lp/free-social-api" target="_blank" rel="noopener">About the API</a>
+        <a href="https://app.monid.ai/access/api-keys" target="_blank" rel="noopener">Get a free key</a>
+      </nav>
+      <button class="usage-pill" id="usagePill" type="button" title="Local call counter (UTC day). Click to open settings.">
+        <span class="usage-pill__dot" aria-hidden="true"></span><span id="usagePillText">0 / 200 today</span>
+      </button>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Toggle light and dark theme">
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+      </button>
+      <button class="btn btn--sm" id="settingsBtn" type="button">Settings</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="container intro">
+      <p class="eyebrow">by Danny · for Monid's Free Social API</p>
+      <h1>Try every free endpoint.</h1>
+      <p class="lead">Reddit, TikTok and YouTube. Pick an endpoint, fill the form, hit run. You get rendered results, raw JSON and a curl command. No backend, no account here.</p>
+    </section>
+
+    <section class="container" id="setupNote" hidden>
+      <div class="notice" role="note">
+        <strong>Add your Monid key to start.</strong>
+        <span>It is free at app.monid.ai and stays in this browser's localStorage.</span>
+        <button class="btn btn--sm btn--primary" type="button" data-open-settings>Open settings</button>
+      </div>
+    </section>
+
+    <section class="container playground" id="playground">
+      <div class="panel" aria-label="Request">
+        <div class="seg" id="platformSeg" role="tablist" aria-label="Platform"></div>
+        <div class="chips" id="endpointChips" role="tablist" aria-label="Endpoint"></div>
+
+        <div class="endpoint-head">
+          <code class="path" id="endpointPath"></code>
+          <p class="muted" id="endpointDesc"></p>
+        </div>
+
+        <form id="form" class="form" autocomplete="off" novalidate>
+          <div class="fields" id="fields"></div>
+          <div class="chips chips--examples" id="examples" aria-label="Examples"></div>
+
+          <details class="advanced" id="advanced">
+            <summary>Input JSON <span class="muted" id="customFlag"></span></summary>
+            <p class="field__hint">This is the exact <code>input</code> sent to Monid. Edit it to send any field the form does not have.</p>
+            <textarea class="input input--code" id="inputJson" rows="5" spellcheck="false" aria-label="Input JSON"></textarea>
+            <div class="row">
+              <button class="btn btn--sm btn--soft" type="button" id="resetJson">Reset from form</button>
+              <button class="btn btn--sm btn--soft" type="button" id="syncSchema" title="Fetch this endpoint's real input schema from Monid (POST /v1/inspect)">Sync live schema</button>
+              <span class="muted" id="schemaState"></span>
+            </div>
+          </details>
+
+          <div class="row row--run">
+            <button class="btn btn--primary btn--lg" id="runBtn" type="submit">Run</button>
+            <button class="btn btn--ghost btn--lg" id="cancelBtn" type="button" hidden>Cancel</button>
+            <span class="muted" id="runHint">Free · counts toward 200 calls/day</span>
+          </div>
+        </form>
+
+        <div class="curl">
+          <div class="curl__head"><span class="label">curl</span><button class="btn btn--sm btn--soft" id="copyCurl" type="button">Copy curl</button></div>
+          <pre id="curlBox" tabindex="0"></pre>
+          <p class="field__hint">Uses <code>$MONID_API_KEY</code>, so your key never appears here. Run it from a terminal: <code>export MONID_API_KEY=monid_live_…</code></p>
+        </div>
+
+        <div class="usage" id="usageCard" aria-live="polite">
+          <div class="usage__row"><span class="label">Today (UTC)</span><span id="usageDayText"></span></div>
+          <div class="bar"><div class="bar__fill" id="usageDayBar"></div></div>
+          <div class="usage__row"><span class="label">This hour</span><span id="usageHourText"></span></div>
+          <div class="bar"><div class="bar__fill" id="usageHourBar"></div></div>
+          <p class="field__hint" id="usageHint"></p>
+        </div>
+      </div>
+
+      <div class="panel panel--results" aria-label="Results" aria-live="polite">
+        <div class="results__head">
+          <div class="seg seg--sm" id="viewSeg" role="tablist" aria-label="Result view">
+            <button class="seg__item" role="tab" type="button" data-view="rendered" aria-selected="true">Rendered</button>
+            <button class="seg__item" role="tab" type="button" data-view="json" aria-selected="false">Raw JSON</button>
+          </div>
+          <span class="muted" id="runMeta"></span>
+          <button class="btn btn--sm btn--soft" id="copyJson" type="button" hidden>Copy JSON</button>
+        </div>
+        <div id="status" class="status" role="status"></div>
+        <div id="error" class="error" role="alert" hidden></div>
+        <div id="resultRendered" class="result-view"></div>
+        <pre id="resultJson" class="json" hidden tabindex="0"></pre>
+        <div id="empty" class="empty">
+          <div class="empty__mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="26" height="26" rx="8"/><path d="M10 12h12M10 17h8M10 22h10"/></svg></div>
+          <p><strong>Nothing run yet.</strong></p>
+          <p class="muted">Results show up here. Try an example chip, then press Run.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <div class="container">
+      <p>An unofficial playground for <a href="https://monid.ai/lp/free-social-api" target="_blank" rel="noopener">Monid's Free Social API</a>. Not affiliated with Monid, Reddit, TikTok or YouTube. Your API key is stored only in this browser (localStorage) and sent only to the API or your own proxy.</p>
+    </div>
+  </footer>
+
+  <dialog id="settings" class="sheet" aria-labelledby="settingsTitle">
+    <form method="dialog" class="sheet__form" id="settingsForm">
+      <div class="sheet__head">
+        <h2 id="settingsTitle">Settings</h2>
+        <button class="icon-btn" value="cancel" aria-label="Close settings" formnovalidate>&#x2715;</button>
+      </div>
+      <div class="field">
+        <label class="field__label" for="keyInput">Monid API key</label>
+        <div class="row row--tight">
+          <input class="input" id="keyInput" type="password" placeholder="monid_live_…" autocomplete="off" spellcheck="false">
+          <button class="btn btn--sm" type="button" id="toggleKey">Show</button>
+        </div>
+        <p class="field__hint">Saved in this browser's localStorage only. Never in the repo, never in the URL. Create one free at <a href="https://app.monid.ai/access/api-keys" target="_blank" rel="noopener">app.monid.ai/access/api-keys</a>.</p>
+      </div>
+      <div class="field">
+        <label class="field__label" for="proxyInput">Proxy URL <span class="muted">(needed for browsers)</span></label>
+        <input class="input" id="proxyInput" type="url" placeholder="https://monid-proxy.dannyguerrero2.workers.dev" autocomplete="off" spellcheck="false">
+        <p class="field__hint">Monid's API blocks browser calls from other sites (no CORS), so requests go through Danny's small Cloudflare proxy by default (<code>proxy/worker.js</code>, stateless, free endpoints only). Paste another proxy URL to override it. Type <code>direct</code> to call <code>https://api.monid.ai</code> with no proxy, which browsers block.</p>
+      </div>
+      <p class="status" id="settingsStatus" role="status"></p>
+      <div class="row">
+        <button class="btn btn--primary" type="submit" value="save" id="saveSettings">Save</button>
+        <button class="btn" type="button" id="testKey">Test key</button>
+        <button class="btn btn--soft" type="button" id="clearKey">Clear key</button>
+      </div>
+      <hr class="rule">
+      <div class="row">
+        <button class="btn btn--sm btn--ghost" type="button" id="syncAll">Sync all live schemas</button>
+        <button class="btn btn--sm btn--ghost" type="button" id="resetUsage">Reset local counter</button>
+      </div>
+      <p class="field__hint">The counter is a local estimate. Monid counts per workspace: 50 calls/hour and 200/day across Reddit, TikTok and YouTube (300/day across all free tools), resetting at 00:00 UTC. Empty results are not counted.</p>
+    </form>
+  </dialog>
+
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>
